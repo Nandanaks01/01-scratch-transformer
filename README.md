@@ -96,16 +96,33 @@ and/or early stopping if training were extended further.
   in sequence length becomes the bottleneck — flash attention / kernel
   fusion is the standard production fix.
 
+## Web app
+
+A small FastAPI + browser UI sits on top of the trained checkpoint, so the
+model is something you can actually type into rather than only read
+terminal output from.
+
+![Scratch Transformer web UI](docs/webapp-screenshot.png)
+
+Type any prompt (using only characters the model's vocabulary knows —
+letters, basic punctuation, space, newline) and it streams back a
+continuation using the exact same `generate()` method used during
+training, just conditioned on your prompt instead of a blank seed.
+
 ## Project structure
 
 ```
 01-scratch-transformer/
 ├── data/
 │   └── input.txt          # tiny-shakespeare corpus
+├── static/
+│   └── index.html          # browser UI (prompt box + output)
 ├── src/
-│   ├── data.py             # tokenizer, train/val split, batching
-│   ├── model.py             # Head, MultiHeadAttention, FeedForward, Block, GPTLanguageModel
-│   └── train.py             # training loop, evaluation, checkpointing, generation
+│   ├── data.py              # tokenizer, train/val split, batching
+│   ├── model.py              # Head, MultiHeadAttention, FeedForward, Block, GPTLanguageModel
+│   ├── train.py              # training loop, evaluation, checkpointing, generation
+│   ├── inference.py          # loads checkpoint.pt, prompt-conditioned generation
+│   └── app.py                 # FastAPI backend (POST /generate, serves the UI)
 ├── checkpoint.pt            # trained weights (~950KB)
 ├── requirements.txt
 └── README.md
@@ -119,4 +136,12 @@ venv\Scripts\activate       # Windows
 pip install -r requirements.txt
 cd src
 python train.py              # trains from scratch, ~8 min on CPU, saves checkpoint.pt
+```
+
+To use the already-trained checkpoint via the web app instead of retraining:
+
+```bash
+cd src
+uvicorn app:app --reload
+# open http://127.0.0.1:8000
 ```
